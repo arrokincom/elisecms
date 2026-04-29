@@ -1,4 +1,3 @@
-import tomllib
 from pathlib import Path
 
 import pytest
@@ -38,7 +37,7 @@ def test_load_toml_missing_file(tmp_path):
 # --------------------------------------------------------------- discover_pages
 
 
-def test_discover_pages_returns_home(minimal_pages=MINIMAL_PAGES):
+def test_discover_pages_returns_home():
     pages = discover_pages(MINIMAL_PAGES)
     assert "home" in pages
 
