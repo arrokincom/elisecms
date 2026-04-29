@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.env
+*.egg-info/
+dist/
+build/
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Tailwind standalone binary (downloaded at build time)
+tailwindcss
+
+# Generated static assets (built at deploy time)
+static/styles*.css
+static/manifest.json
+
+# OS
+.DS_Store

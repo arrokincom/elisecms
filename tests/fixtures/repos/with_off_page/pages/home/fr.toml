@@ -1,0 +1,9 @@
+[meta]
+title = "Accueil Test"
+description = "Description FR."
+
+[hero]
+heading = "Titre FR"
+subheading_richtext = "Sous-titre."
+cta_label = "En savoir plus"
+cta_target = "about"

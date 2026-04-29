@@ -1,0 +1,9 @@
+[meta]
+title = "Home Test"
+description = "Description EN."
+
+[hero]
+heading = "Heading EN"
+subheading_richtext = "Subheading."
+cta_label = "Learn more"
+cta_target = "about"

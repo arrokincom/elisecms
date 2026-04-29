@@ -1,0 +1,6 @@
+template = "about.html"
+status = "off"
+
+[slug]
+fr = "a-propos"
+en = "about"
