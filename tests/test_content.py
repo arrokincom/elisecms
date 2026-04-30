@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from core.content import build_page_index, deep_merge, discover_pages, load_toml
-from core.errors import MalformedTomlError
+from core.errors import MalformedTomlError, MissingKeyError
 
 FIXTURES = Path(__file__).parent / "fixtures" / "repos"
 MINIMAL_PAGES = FIXTURES / "minimal" / "pages"
@@ -80,6 +80,40 @@ def test_non_home_page_requires_non_empty_slug(tmp_path):
     (broken / "en.toml").write_text("[meta]\ntitle = \"x\"\n", encoding="utf-8")
 
     with pytest.raises(ValueError, match="empty slug is reserved for home"):
+        build_page_index(pages, templates)
+
+
+def test_shared_requires_strict_fr_en_key_parity(tmp_path):
+    pages = tmp_path / "pages"
+    shared = pages / "_shared"
+    shared.mkdir(parents=True)
+    (shared / "fr.toml").write_text("[site]\nname = \"Nom\"\n", encoding="utf-8")
+    (shared / "en.toml").write_text("[site]\nname = \"Name\"\n[errors]\nmsg = \"x\"\n", encoding="utf-8")
+
+    from core.content import load_shared
+
+    with pytest.raises(MissingKeyError, match="FR/EN key mismatch"):
+        load_shared(pages)
+
+
+def test_page_requires_strict_fr_en_key_parity(tmp_path):
+    pages = tmp_path / "pages"
+    templates = tmp_path / "templates"
+    templates.mkdir(parents=True)
+    (templates / "x.html").write_text("ok", encoding="utf-8")
+
+    page_dir = pages / "x"
+    page_dir.mkdir(parents=True)
+    (page_dir / "page.toml").write_text(
+        'template = "x.html"\nstatus = "on"\n[slug]\nfr = "x"\nen = "x"\n',
+        encoding="utf-8",
+    )
+    (page_dir / "fr.toml").write_text("[hero]\nheading = \"Bonjour\"\n", encoding="utf-8")
+    (page_dir / "en.toml").write_text(
+        "[hero]\nheading = \"Hello\"\nsub = \"extra\"\n", encoding="utf-8"
+    )
+
+    with pytest.raises(MissingKeyError, match="FR/EN key mismatch"):
         build_page_index(pages, templates)
 
 

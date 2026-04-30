@@ -96,6 +96,32 @@ def test_no_openapi_exposed(minimal_client):
     assert minimal_client.get("/docs").status_code == 404
 
 
+# ---------------------------------------------------------- health and 404
+
+
+def test_healthz_returns_ok(minimal_client):
+    response = minimal_client.get("/healthz")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_404_prefers_url_prefix_language(minimal_client):
+    response = minimal_client.get("/fr/introuvable/")
+    assert response.status_code == 404
+    assert "Page introuvable" in response.text
+    assert 'lang="fr"' in response.text
+
+
+def test_404_falls_back_to_accept_language_when_no_prefix(minimal_client):
+    response = minimal_client.get(
+        "/missing",
+        headers={"Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8"},
+    )
+    assert response.status_code == 404
+    assert "Page introuvable" in response.text
+    assert 'lang="fr"' in response.text
+
+
 # ---------------------------------------------------------- startup loads once
 
 
