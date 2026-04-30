@@ -105,6 +105,11 @@ def test_healthz_returns_ok(minimal_client):
     assert response.json() == {"status": "ok"}
 
 
+def test_post_home_returns_405(minimal_client):
+    response = minimal_client.post("/fr/")
+    assert response.status_code == 405
+
+
 def test_404_prefers_url_prefix_language(minimal_client):
     response = minimal_client.get("/fr/introuvable/")
     assert response.status_code == 404
