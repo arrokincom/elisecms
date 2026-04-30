@@ -3,7 +3,12 @@ from pathlib import Path
 import pytest
 
 from core.content import build_page_index, deep_merge, discover_pages, load_toml
-from core.errors import MalformedTomlError, MissingKeyError
+from core.errors import (
+    InvalidContentReferenceError,
+    MalformedTomlError,
+    MissingKeyError,
+    SchemaValidationError,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures" / "repos"
 MINIMAL_PAGES = FIXTURES / "minimal" / "pages"
@@ -67,8 +72,11 @@ def test_non_home_page_requires_non_empty_slug(tmp_path):
     """Empty slugs are reserved for the home page (would collide at /{lang}/)."""
     pages = tmp_path / "pages"
     templates = tmp_path / "templates"
+    shared = pages / "_shared"
     templates.mkdir()
+    shared.mkdir(parents=True)
     (templates / "broken.html").write_text("ok", encoding="utf-8")
+    (shared / "schema.toml").write_text("schema_version = 1\n", encoding="utf-8")
 
     broken = pages / "broken"
     broken.mkdir(parents=True)
@@ -87,6 +95,7 @@ def test_shared_requires_strict_fr_en_key_parity(tmp_path):
     pages = tmp_path / "pages"
     shared = pages / "_shared"
     shared.mkdir(parents=True)
+    (shared / "schema.toml").write_text("schema_version = 1\n", encoding="utf-8")
     (shared / "fr.toml").write_text("[site]\nname = \"Nom\"\n", encoding="utf-8")
     (shared / "en.toml").write_text("[site]\nname = \"Name\"\n[errors]\nmsg = \"x\"\n", encoding="utf-8")
 
@@ -99,7 +108,10 @@ def test_shared_requires_strict_fr_en_key_parity(tmp_path):
 def test_page_requires_strict_fr_en_key_parity(tmp_path):
     pages = tmp_path / "pages"
     templates = tmp_path / "templates"
+    shared = pages / "_shared"
     templates.mkdir(parents=True)
+    shared.mkdir(parents=True)
+    (shared / "schema.toml").write_text("schema_version = 1\n", encoding="utf-8")
     (templates / "x.html").write_text("ok", encoding="utf-8")
 
     page_dir = pages / "x"
@@ -115,6 +127,71 @@ def test_page_requires_strict_fr_en_key_parity(tmp_path):
 
     with pytest.raises(MissingKeyError, match="FR/EN key mismatch"):
         build_page_index(pages, templates)
+
+
+def test_target_reference_to_disabled_or_missing_page_raises(tmp_path):
+    pages = tmp_path / "pages"
+    templates = tmp_path / "templates"
+    shared = pages / "_shared"
+    templates.mkdir(parents=True)
+    shared.mkdir(parents=True)
+    (shared / "schema.toml").write_text("schema_version = 1\n", encoding="utf-8")
+    (templates / "home.html").write_text("ok", encoding="utf-8")
+    (templates / "about.html").write_text("ok", encoding="utf-8")
+
+    home_dir = pages / "home"
+    home_dir.mkdir(parents=True)
+    (home_dir / "page.toml").write_text(
+        'template = "home.html"\nstatus = "on"\n[slug]\nfr = ""\nen = ""\n',
+        encoding="utf-8",
+    )
+    (home_dir / "fr.toml").write_text(
+        '[hero]\nheading = "Bonjour"\ncta_target = "about"\n',
+        encoding="utf-8",
+    )
+    (home_dir / "en.toml").write_text(
+        '[hero]\nheading = "Hello"\ncta_target = "about"\n',
+        encoding="utf-8",
+    )
+
+    about_dir = pages / "about"
+    about_dir.mkdir(parents=True)
+    (about_dir / "page.toml").write_text(
+        'template = "about.html"\nstatus = "off"\n[slug]\nfr = "a-propos"\nen = "about"\n',
+        encoding="utf-8",
+    )
+    (about_dir / "fr.toml").write_text('[hero]\nheading = "A propos"\n', encoding="utf-8")
+    (about_dir / "en.toml").write_text('[hero]\nheading = "About"\n', encoding="utf-8")
+
+    with pytest.raises(InvalidContentReferenceError, match="target 'about' is not an enabled page"):
+        build_page_index(pages, templates)
+
+
+def test_shared_schema_is_required_at_runtime(tmp_path):
+    pages = tmp_path / "pages"
+    shared = pages / "_shared"
+    shared.mkdir(parents=True)
+    (shared / "fr.toml").write_text("[site]\nname = \"Nom\"\n", encoding="utf-8")
+    (shared / "en.toml").write_text("[site]\nname = \"Name\"\n", encoding="utf-8")
+
+    from core.content import load_shared
+
+    with pytest.raises(MalformedTomlError, match="schema.toml"):
+        load_shared(pages)
+
+
+def test_shared_schema_version_must_match(tmp_path):
+    pages = tmp_path / "pages"
+    shared = pages / "_shared"
+    shared.mkdir(parents=True)
+    (shared / "schema.toml").write_text("schema_version = 2\n", encoding="utf-8")
+    (shared / "fr.toml").write_text("[site]\nname = \"Nom\"\n", encoding="utf-8")
+    (shared / "en.toml").write_text("[site]\nname = \"Name\"\n", encoding="utf-8")
+
+    from core.content import load_shared
+
+    with pytest.raises(SchemaValidationError, match="schema_version must be 1"):
+        load_shared(pages)
 
 
 # ------------------------------------------------------------------ deep_merge

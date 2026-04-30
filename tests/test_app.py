@@ -4,7 +4,7 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 
-from core.errors import MalformedTomlError
+from core.errors import InvalidContentReferenceError, MalformedTomlError, SchemaValidationError
 from tests.conftest import FIXTURES_DIR, make_client
 
 
@@ -178,6 +178,30 @@ def test_startup_fails_on_malformed_toml():
             pass
 
 
+def test_startup_fails_on_invalid_internal_target():
+    from core.app import create_app
+
+    app = create_app(
+        pages_dir=FIXTURES_DIR / "invalid_target" / "pages",
+        templates_dir=FIXTURES_DIR / "invalid_target" / "templates",
+    )
+    with pytest.raises(InvalidContentReferenceError, match="target 'about' is not an enabled page"):
+        with TestClient(app):
+            pass
+
+
+def test_startup_fails_on_invalid_shared_schema():
+    from core.app import create_app
+
+    app = create_app(
+        pages_dir=FIXTURES_DIR / "invalid_schema" / "pages",
+        templates_dir=FIXTURES_DIR / "invalid_schema" / "templates",
+    )
+    with pytest.raises(SchemaValidationError, match="schema_version must be 1"):
+        with TestClient(app):
+            pass
+
+
 # ---------------------------------------------------------- missing static dir fails
 
 
@@ -191,6 +215,27 @@ def test_missing_static_dir_fails_startup(tmp_path):
             templates_dir=FIXTURES_DIR / "minimal" / "templates",
             static_dir=tmp_path / "does-not-exist",
         )
+
+
+def test_request_observability_logs_exceptions(capsys):
+    from core.app import create_app
+
+    app = create_app(
+        pages_dir=FIXTURES_DIR / "minimal" / "pages",
+        templates_dir=FIXTURES_DIR / "minimal" / "templates",
+    )
+
+    @app.get("/boom")
+    async def boom():
+        raise RuntimeError("boom")
+
+    with TestClient(app, raise_server_exceptions=False) as client:
+        response = client.get("/boom", headers={"X-Request-ID": "req-123"})
+
+    captured = capsys.readouterr()
+    assert response.status_code == 500
+    assert "path=/boom" in captured.err
+    assert "request_id=req-123" in captured.err
 
 
 # ---------------------------------------------------------- partials rendering
