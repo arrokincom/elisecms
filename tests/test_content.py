@@ -63,6 +63,26 @@ def test_discover_excludes_off_pages():
     assert "about" not in index, "Disabled page must not appear in the enabled page index"
 
 
+def test_non_home_page_requires_non_empty_slug(tmp_path):
+    """Empty slugs are reserved for the home page (would collide at /{lang}/)."""
+    pages = tmp_path / "pages"
+    templates = tmp_path / "templates"
+    templates.mkdir()
+    (templates / "broken.html").write_text("ok", encoding="utf-8")
+
+    broken = pages / "broken"
+    broken.mkdir(parents=True)
+    (broken / "page.toml").write_text(
+        'template = "broken.html"\nstatus = "on"\n[slug]\nfr = ""\nen = ""\n',
+        encoding="utf-8",
+    )
+    (broken / "fr.toml").write_text("[meta]\ntitle = \"x\"\n", encoding="utf-8")
+    (broken / "en.toml").write_text("[meta]\ntitle = \"x\"\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="empty slug is reserved for home"):
+        build_page_index(pages, templates)
+
+
 # ------------------------------------------------------------------ deep_merge
 
 
@@ -82,3 +102,15 @@ def test_deep_merge_page_value_wins_on_scalar_conflict():
     override = {"site": {"name": "Override"}}
     merged = deep_merge(base, override)
     assert merged["site"]["name"] == "Override"
+
+
+# ---------------------------------------------------------- shared schema file
+
+
+def test_shared_schema_version_file():
+    """pages/_shared/schema.toml must exist and declare schema_version = 1."""
+    repo_root = Path(__file__).parent.parent
+    schema_path = repo_root / "pages" / "_shared" / "schema.toml"
+    assert schema_path.exists(), f"missing {schema_path}"
+    parsed = load_toml(schema_path)
+    assert parsed.get("schema_version") == 1

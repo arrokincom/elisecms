@@ -26,3 +26,9 @@ def minimal_client():
 def off_page_client():
     with make_client("with_off_page") as client:
         yield client
+
+
+@pytest.fixture
+def with_partials_client():
+    with make_client("with_partials") as client:
+        yield client

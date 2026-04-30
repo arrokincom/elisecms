@@ -1,0 +1,16 @@
+<div class="lang-switcher" aria-label="Language switcher">
+  {% set fr_target = alt_lang_url(page_name, lang, "fr") %}
+  {% set en_target = alt_lang_url(page_name, lang, "en") %}
+  <a
+    href="/lang/fr/?next={{ fr_target|urlencode }}"
+    hreflang="fr"
+    title="{{ page.lang_switcher.fr_full }}"
+    {% if lang == "fr" %}aria-current="page"{% endif %}
+  >{{ page.lang_switcher.fr_label }}</a>
+  <a
+    href="/lang/en/?next={{ en_target|urlencode }}"
+    hreflang="en"
+    title="{{ page.lang_switcher.en_full }}"
+    {% if lang == "en" %}aria-current="page"{% endif %}
+  >{{ page.lang_switcher.en_label }}</a>
+</div>

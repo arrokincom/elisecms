@@ -3,10 +3,17 @@ from pathlib import Path
 import pytest
 
 from core.content import build_page_index, deep_merge, load_shared
-from core.render import create_jinja_env
+from core.render import create_jinja_env, make_alt_lang_url, make_url_for
 
 FIXTURES = Path(__file__).parent / "fixtures" / "repos"
 MINIMAL = FIXTURES / "minimal"
+WITH_PARTIALS = FIXTURES / "with_partials"
+
+
+def _build_partials_index() -> dict:
+    return build_page_index(
+        WITH_PARTIALS / "pages", WITH_PARTIALS / "templates"
+    )
 
 
 def _render_home(lang: str) -> str:
@@ -46,3 +53,48 @@ def test_render_html_lang_attribute_matches_language():
     assert 'lang="en"' in en_html
     assert 'lang="en"' not in fr_html
     assert 'lang="fr"' not in en_html
+
+
+# ---------------------------------------------------------- url_for
+
+
+def test_url_for_home_fr():
+    pages = _build_partials_index()
+    url_for = make_url_for(pages)
+    assert url_for("home", "fr") == "/fr/"
+
+
+def test_url_for_slugged_page_en():
+    pages = _build_partials_index()
+    url_for = make_url_for(pages)
+    assert url_for("profile", "en") == "/en/profile/"
+    assert url_for("profile", "fr") == "/fr/profil/"
+
+
+def test_url_for_disabled_page_raises():
+    """Disabled pages are not in the enabled-page index, so url_for must fail."""
+    pages = _build_partials_index()
+    assert "about" not in pages, "fixture sanity: about must be disabled"
+    url_for = make_url_for(pages)
+    with pytest.raises(ValueError, match="about"):
+        url_for("about", "fr")
+
+
+# ---------------------------------------------------------- alt_lang_url
+
+
+def test_alt_lang_url_existing():
+    pages = _build_partials_index()
+    alt = make_alt_lang_url(pages)
+    assert alt("profile", "fr", "en") == "/en/profile/"
+    assert alt("profile", "en", "fr") == "/fr/profil/"
+    assert alt("home", "fr", "en") == "/en/"
+
+
+def test_alt_lang_url_non_routable_context_returns_root():
+    pages = _build_partials_index()
+    alt = make_alt_lang_url(pages)
+    # Page name not in enabled index -> fall back to target-language root
+    assert alt("missing", "fr", "en") == "/en/"
+    assert alt("about", "fr", "en") == "/en/"  # disabled page is non-routable
+    assert alt(None, "fr", "en") == "/en/"

@@ -17,6 +17,36 @@ def test_root_redirects_to_en(minimal_client):
     assert response.headers["location"] == "/en/"
 
 
+def test_root_uses_cookie_when_present(minimal_client):
+    """preferred_lang cookie wins over Accept-Language and over the default."""
+    response = minimal_client.get(
+        "/",
+        headers={"Cookie": "preferred_lang=en", "Accept-Language": "fr-FR,fr;q=0.9"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+    assert response.headers["location"] == "/en/"
+
+    response = minimal_client.get(
+        "/",
+        headers={"Cookie": "preferred_lang=fr"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+    assert response.headers["location"] == "/fr/"
+
+
+def test_root_accept_language_fallback(minimal_client):
+    """No cookie -> Accept-Language is honored."""
+    response = minimal_client.get(
+        "/",
+        headers={"Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+    assert response.headers["location"] == "/fr/"
+
+
 # ---------------------------------------------------------- home pages
 
 
@@ -135,3 +165,146 @@ def test_missing_static_dir_fails_startup(tmp_path):
             templates_dir=FIXTURES_DIR / "minimal" / "templates",
             static_dir=tmp_path / "does-not-exist",
         )
+
+
+# ---------------------------------------------------------- partials rendering
+
+
+def test_partials_rendered_in_response(with_partials_client):
+    """Menu, footer, and language switcher partials are included from the layout."""
+    response = with_partials_client.get("/fr/")
+    assert response.status_code == 200
+    body = response.text
+    assert 'class="site-menu"' in body
+    assert 'class="site-footer"' in body
+    assert 'class="lang-switcher"' in body
+    # Menu link to home
+    assert 'href="/fr/"' in body
+    # Footer copyright is rendered via str.format(year=...): the literal
+    # `{year}` placeholder must not leak through to the response body.
+    assert "{year}" not in body
+    assert "Test Site" in body
+
+
+def test_menu_order_follows_toml_menu_section(with_partials_client):
+    """Menu items render in the order declared in pages/_shared/<lang>.toml [menu]."""
+    response = with_partials_client.get("/fr/")
+    assert response.status_code == 200
+    body = response.text
+    # [menu] order in fr.toml is: home, profile, about (about is disabled and omitted).
+    home_pos = body.find('href="/fr/"')
+    profile_pos = body.find('href="/fr/profil/"')
+    assert home_pos != -1 and profile_pos != -1
+    assert home_pos < profile_pos, (
+        "Menu must follow the [menu] key order from the shared TOML, "
+        "not alphabetical discovery order."
+    )
+
+
+def test_menu_hides_disabled_page(with_partials_client):
+    """Disabled pages must not appear in the rendered menu."""
+    response = with_partials_client.get("/fr/")
+    assert response.status_code == 200
+    body = response.text
+    # Enabled pages present
+    assert 'href="/fr/profil/"' in body
+    # Disabled `about` page must not be linked from the menu
+    assert 'href="/fr/a-propos/"' not in body
+    assert 'href="/fr/about/"' not in body
+
+
+def test_lang_switcher_links(with_partials_client):
+    """Switcher mirrors the current page in the target language; falls back to root otherwise."""
+    response = with_partials_client.get("/fr/profil/")
+    assert response.status_code == 200
+    body = response.text
+    # FR profile -> EN profile mirrored URL passed via the `next` query parameter
+    # (Jinja's urlencode filter leaves slashes unescaped — they are path-safe.)
+    assert "/lang/en/?next=/en/profile/" in body
+    # On the same page, the FR switcher points back to the FR profile
+    assert "/lang/fr/?next=/fr/profil/" in body
+
+
+# ---------------------------------------------------------- language switch endpoint
+
+
+def test_lang_switch_sets_cookie(with_partials_client):
+    """GET /lang/{target}/ redirects to `next` and sets preferred_lang cookie.
+
+    Note on C5: starlette TestClient strips `Secure` cookies from outbound
+    requests on http://testserver, so we inspect the raw Set-Cookie header
+    here rather than relying on round-tripping the cookie.
+    """
+    response = with_partials_client.get(
+        "/lang/en/?next=/en/profile/", follow_redirects=False
+    )
+    assert response.status_code == 302
+    assert response.headers["location"] == "/en/profile/"
+    set_cookie = response.headers.get("set-cookie", "")
+    assert "preferred_lang=en" in set_cookie
+
+
+def test_lang_switch_cookie_flags(with_partials_client):
+    """Set-Cookie must include Secure, HttpOnly, SameSite=Lax, Path=/, Max-Age=31536000.
+
+    See C5 note in test_lang_switch_sets_cookie: header inspection is the
+    authoritative check because TestClient does not surface Secure cookies
+    via response.cookies on plain http.
+    """
+    response = with_partials_client.get(
+        "/lang/en/?next=/en/profile/", follow_redirects=False
+    )
+    assert response.status_code == 302
+    set_cookie = response.headers.get("set-cookie", "")
+    assert "preferred_lang=en" in set_cookie
+    assert "Secure" in set_cookie
+    assert "HttpOnly" in set_cookie
+    assert "SameSite=lax" in set_cookie or "SameSite=Lax" in set_cookie
+    assert "Path=/" in set_cookie
+    assert "Max-Age=31536000" in set_cookie
+
+
+def test_lang_switch_falls_back_to_root_for_invalid_next(with_partials_client):
+    """Open-redirect-style or out-of-prefix `next` values must be ignored."""
+    # protocol-relative URL
+    response = with_partials_client.get(
+        "/lang/en/?next=//evil.example.com/", follow_redirects=False
+    )
+    assert response.status_code == 302
+    assert response.headers["location"] == "/en/"
+
+    # absolute URL
+    response = with_partials_client.get(
+        "/lang/en/?next=https://evil.example.com/", follow_redirects=False
+    )
+    assert response.status_code == 302
+    assert response.headers["location"] == "/en/"
+
+
+def test_lang_switch_rejects_cross_language_next(with_partials_client):
+    """`next` must start with /{target}/ — clicking EN with a /fr/ next must reset to /en/."""
+    response = with_partials_client.get(
+        "/lang/en/?next=/fr/profil/", follow_redirects=False
+    )
+    assert response.status_code == 302
+    assert response.headers["location"] == "/en/"
+
+    # Other arbitrary site paths are also rejected.
+    response = with_partials_client.get(
+        "/lang/en/?next=/admin/", follow_redirects=False
+    )
+    assert response.status_code == 302
+    assert response.headers["location"] == "/en/"
+
+
+def test_lang_switch_unknown_target_returns_404(with_partials_client):
+    response = with_partials_client.get("/lang/de/", follow_redirects=False)
+    assert response.status_code == 404
+
+
+def test_lang_switch_default_next_is_target_root(with_partials_client):
+    """No `next` -> redirect to /<target>/ and still set the cookie."""
+    response = with_partials_client.get("/lang/fr/", follow_redirects=False)
+    assert response.status_code == 302
+    assert response.headers["location"] == "/fr/"
+    assert "preferred_lang=fr" in response.headers.get("set-cookie", "")

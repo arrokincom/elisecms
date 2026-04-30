@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head><title>{% block title %}{{ page.meta.title }}{% endblock %}</title></head>
+<body>
+  <header>
+    {% include "_partials/menu.html" %}
+    {% include "_partials/lang_switcher.html" %}
+  </header>
+  {% block body %}{% endblock %}
+  {% include "_partials/footer.html" %}
+</body>
+</html>

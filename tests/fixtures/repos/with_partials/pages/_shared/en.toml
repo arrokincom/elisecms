@@ -1,0 +1,21 @@
+[site]
+name = "Test Site"
+
+[meta]
+default_description = "Default description."
+
+[menu]
+home = "Home"
+profile = "Profile"
+about = "About"
+
+[footer]
+copyright = "© {year} Test Site."
+contact_label = "Contact"
+contact_email = "hello@test.local"
+
+[lang_switcher]
+fr_label = "FR"
+en_label = "EN"
+fr_full = "French"
+en_full = "English"

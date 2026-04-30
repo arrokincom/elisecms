@@ -1,0 +1,6 @@
+template = "profile.html"
+status = "on"
+
+[slug]
+fr = "profil"
+en = "profile"

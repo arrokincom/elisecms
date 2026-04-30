@@ -1,0 +1,12 @@
+{% set visible_menu = page.menu.items() | selectattr(0, 'in', enabled_pages) | list %}
+{% if visible_menu %}
+<nav aria-label="Primary" class="site-menu">
+  <ul>
+    {% for name, label in visible_menu %}
+      <li>
+        <a href="{{ url_for(name, lang) }}">{{ label }}</a>
+      </li>
+    {% endfor %}
+  </ul>
+</nav>
+{% endif %}
