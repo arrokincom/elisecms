@@ -3,14 +3,32 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "irinanicucom"
+name = "elisecms"
 version = "0.1.0"
+description = "A flat-file, bilingual, server-rendered CMS engine built on FastAPI and Jinja2."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Yoan Bassinet" }]
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.110",
     "uvicorn[standard]>=0.27",
     "jinja2>=3.1",
 ]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: FastAPI",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Internet :: WWW/HTTP :: Dynamic Content :: Content Management System",
+]
+
+[project.urls]
+Homepage = "https://github.com/yoanbass/irinanicucom"
+Repository = "https://github.com/yoanbass/irinanicucom"
+Issues = "https://github.com/yoanbass/irinanicucom/issues"
 
 [project.optional-dependencies]
 dev = [
@@ -22,7 +40,7 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["core*"]
+include = ["elisecms*"]
 
 [tool.ruff]
 line-length = 100

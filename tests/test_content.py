@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from core.content import build_page_index, deep_merge, discover_pages, load_toml
-from core.errors import (
+from elisecms.content import build_page_index, deep_merge, discover_pages, load_toml
+from elisecms.errors import (
     InvalidContentReferenceError,
     MalformedTomlError,
     MissingKeyError,
@@ -97,9 +97,10 @@ def test_shared_requires_strict_fr_en_key_parity(tmp_path):
     shared.mkdir(parents=True)
     (shared / "schema.toml").write_text("schema_version = 1\n", encoding="utf-8")
     (shared / "fr.toml").write_text("[site]\nname = \"Nom\"\n", encoding="utf-8")
-    (shared / "en.toml").write_text("[site]\nname = \"Name\"\n[errors]\nmsg = \"x\"\n", encoding="utf-8")
+    en_content = "[site]\nname = \"Name\"\n[errors]\nmsg = \"x\"\n"
+    (shared / "en.toml").write_text(en_content, encoding="utf-8")
 
-    from core.content import load_shared
+    from elisecms.content import load_shared
 
     with pytest.raises(MissingKeyError, match="FR/EN key mismatch"):
         load_shared(pages)
@@ -174,7 +175,7 @@ def test_shared_schema_is_required_at_runtime(tmp_path):
     (shared / "fr.toml").write_text("[site]\nname = \"Nom\"\n", encoding="utf-8")
     (shared / "en.toml").write_text("[site]\nname = \"Name\"\n", encoding="utf-8")
 
-    from core.content import load_shared
+    from elisecms.content import load_shared
 
     with pytest.raises(MalformedTomlError, match="schema.toml"):
         load_shared(pages)
@@ -188,7 +189,7 @@ def test_shared_schema_version_must_match(tmp_path):
     (shared / "fr.toml").write_text("[site]\nname = \"Nom\"\n", encoding="utf-8")
     (shared / "en.toml").write_text("[site]\nname = \"Name\"\n", encoding="utf-8")
 
-    from core.content import load_shared
+    from elisecms.content import load_shared
 
     with pytest.raises(SchemaValidationError, match="schema_version must be 1"):
         load_shared(pages)

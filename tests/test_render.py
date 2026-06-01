@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from core.content import build_page_index, deep_merge, load_shared
-from core.render import create_jinja_env, make_alt_lang_url, make_url_for
+from elisecms.content import build_page_index, deep_merge, load_shared
+from elisecms.render import create_jinja_env, make_alt_lang_url, make_url_for
 
 FIXTURES = Path(__file__).parent / "fixtures" / "repos"
 MINIMAL = FIXTURES / "minimal"

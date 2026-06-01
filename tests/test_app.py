@@ -1,12 +1,10 @@
-from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
 
-from core.errors import InvalidContentReferenceError, MalformedTomlError, SchemaValidationError
+from elisecms.errors import InvalidContentReferenceError, MalformedTomlError, SchemaValidationError
 from tests.conftest import FIXTURES_DIR, make_client
-
 
 # ---------------------------------------------------------- root redirect
 
@@ -136,8 +134,8 @@ def test_content_loads_once_at_startup_not_per_request():
     re-parse content. We spy on `load_toml` and assert no calls occur after
     the lifespan has completed.
     """
-    from core import content as content_module
-    from core.app import create_app
+    from elisecms import content as content_module
+    from elisecms.app import create_app
 
     real_load = content_module.load_toml
     calls = {"during_startup": 0, "after_startup": 0}
@@ -172,7 +170,7 @@ def test_content_loads_once_at_startup_not_per_request():
 
 def test_startup_fails_on_malformed_toml():
     """A malformed required tracer-bullet file must cause lifespan to raise clearly."""
-    from core.app import create_app
+    from elisecms.app import create_app
 
     app = create_app(
         pages_dir=FIXTURES_DIR / "malformed" / "pages",
@@ -184,7 +182,7 @@ def test_startup_fails_on_malformed_toml():
 
 
 def test_startup_fails_on_invalid_internal_target():
-    from core.app import create_app
+    from elisecms.app import create_app
 
     app = create_app(
         pages_dir=FIXTURES_DIR / "invalid_target" / "pages",
@@ -196,7 +194,7 @@ def test_startup_fails_on_invalid_internal_target():
 
 
 def test_startup_fails_on_invalid_shared_schema():
-    from core.app import create_app
+    from elisecms.app import create_app
 
     app = create_app(
         pages_dir=FIXTURES_DIR / "invalid_schema" / "pages",
@@ -212,7 +210,7 @@ def test_startup_fails_on_invalid_shared_schema():
 
 def test_missing_static_dir_fails_startup(tmp_path):
     """A missing static directory must fail app construction, not silently 404."""
-    from core.app import create_app
+    from elisecms.app import create_app
 
     with pytest.raises(RuntimeError, match="Static directory not found"):
         create_app(
@@ -223,7 +221,7 @@ def test_missing_static_dir_fails_startup(tmp_path):
 
 
 def test_request_observability_logs_exceptions(capsys):
-    from core.app import create_app
+    from elisecms.app import create_app
 
     app = create_app(
         pages_dir=FIXTURES_DIR / "minimal" / "pages",

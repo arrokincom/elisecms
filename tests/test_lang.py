@@ -1,5 +1,4 @@
-from core.lang import parse_accept_language, resolve_root_lang
-
+from elisecms.lang import parse_accept_language, resolve_root_lang
 
 # ---------------------------------------------------------- resolve_root_lang
 
