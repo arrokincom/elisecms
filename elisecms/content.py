@@ -12,7 +12,15 @@ from elisecms.errors import (
 logger = logging.getLogger(__name__)
 
 ALLOWED_STATUSES = frozenset({"on", "off"})
-SUPPORTED_SCHEMA_VERSION = 1
+
+# The content schema version doubles as the theme-contract version: the set of
+# variables and Jinja globals the engine guarantees to templates (see
+# elisecms/theme.py). Any breaking change to that contract bumps the upper
+# bound here. The engine accepts content declaring any schema_version in the
+# inclusive [MIN, MAX] range so a site can be upgraded without an immediate
+# content rewrite.
+MIN_SCHEMA_VERSION = 1
+MAX_SCHEMA_VERSION = 1
 
 
 def _collect_key_paths(data: dict, prefix: str = "") -> set[str]:
@@ -67,13 +75,23 @@ def _validate_target_references(index: dict[str, dict]) -> None:
                     )
 
 
+def _supported_versions_phrase() -> str:
+    if MIN_SCHEMA_VERSION == MAX_SCHEMA_VERSION:
+        return f"schema_version must be {MIN_SCHEMA_VERSION}"
+    return f"schema_version must be between {MIN_SCHEMA_VERSION} and {MAX_SCHEMA_VERSION}"
+
+
 def _load_shared_schema(shared_dir: Path) -> None:
     schema_path = shared_dir / "schema.toml"
     schema = load_toml(schema_path)
     version = schema.get("schema_version")
-    if version != SUPPORTED_SCHEMA_VERSION:
+    if not isinstance(version, int) or not (
+        MIN_SCHEMA_VERSION <= version <= MAX_SCHEMA_VERSION
+    ):
         raise SchemaValidationError(
-            f"{schema_path}: schema_version must be {SUPPORTED_SCHEMA_VERSION}"
+            f"{schema_path}: {_supported_versions_phrase()}; got {version!r}. "
+            f"This engine guarantees the theme contract for that range "
+            f"(see README, 'Creating a theme'). Upgrade or pin the engine."
         )
 
 

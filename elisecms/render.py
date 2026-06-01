@@ -5,8 +5,35 @@ from pathlib import Path
 import jinja2
 
 from elisecms.config import ALPINE_JS_URL, HTMX_JS_URL, STATIC_DIR
+from elisecms.theme import DEFAULT_THEME_DIR
 
 logger = logging.getLogger(__name__)
+
+
+def build_render_context(
+    *,
+    request,
+    lang: str,
+    page_name: str | None,
+    page: dict,
+    site: dict,
+    year: int,
+    seo: dict,
+) -> dict:
+    """Assemble the per-render template context (the theme contract).
+
+    Single source of truth for the variables every template receives. The keys
+    returned here must match ``elisecms.theme.RENDER_CONTEXT_KEYS``.
+    """
+    return {
+        "request": request,
+        "lang": lang,
+        "page_name": page_name,
+        "page": page,
+        "site": site,
+        "year": year,
+        "seo": seo,
+    }
 
 
 def _resolve_asset(static_dir: Path, filename: str) -> str:
@@ -94,8 +121,16 @@ def create_jinja_env(
     _static_dir = static_dir or STATIC_DIR
     _pages = pages if pages is not None else {}
 
+    # Site templates win; the bundled default theme fills any gaps so the
+    # engine can always render a baseline (see elisecms/default_theme).
+    loader = jinja2.ChoiceLoader(
+        [
+            jinja2.FileSystemLoader(str(templates_dir)),
+            jinja2.FileSystemLoader(str(DEFAULT_THEME_DIR)),
+        ]
+    )
     env = jinja2.Environment(
-        loader=jinja2.FileSystemLoader(str(templates_dir)),
+        loader=loader,
         autoescape=jinja2.select_autoescape(["html"]),
         undefined=jinja2.StrictUndefined,
     )

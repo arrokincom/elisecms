@@ -14,7 +14,7 @@ from jinja2 import TemplateNotFound
 from elisecms.config import DEFAULT_LANG, LANGUAGES, PAGES_DIR, STATIC_DIR, TEMPLATES_DIR
 from elisecms.content import build_page_index, deep_merge, load_shared
 from elisecms.lang import parse_accept_language, resolve_root_lang
-from elisecms.render import create_jinja_env
+from elisecms.render import build_render_context, create_jinja_env
 from elisecms.seo import (
     build_robots_txt,
     build_sitemap_xml,
@@ -273,15 +273,15 @@ def create_app(
             "twitter_handle": meta.get("twitter_handle", ""),
         }
 
-        context = {
-            "request": request,
-            "lang": lang,
-            "page_name": page_name,
-            "page": merged,
-            "site": site,
-            "year": datetime.now(UTC).year,
-            "seo": seo,
-        }
+        context = build_render_context(
+            request=request,
+            lang=lang,
+            page_name=page_name,
+            page=merged,
+            site=site,
+            year=datetime.now(UTC).year,
+            seo=seo,
+        )
         html = env.get_template(page_entry["config"]["template"]).render(**context)
         return HTMLResponse(content=html)
 
@@ -321,15 +321,15 @@ def create_app(
             "og_url": canonical_url(site_url, "home", home_entry, lang),
             "twitter_handle": meta.get("twitter_handle", ""),
         }
-        context = {
-            "request": request,
-            "lang": lang,
-            "page_name": None,
-            "page": merged,
-            "site": site,
-            "year": datetime.now(UTC).year,
-            "seo": seo,
-        }
+        context = build_render_context(
+            request=request,
+            lang=lang,
+            page_name=None,
+            page=merged,
+            site=site,
+            year=datetime.now(UTC).year,
+            seo=seo,
+        )
         try:
             html = env.get_template("404.html").render(**context)
         except TemplateNotFound:

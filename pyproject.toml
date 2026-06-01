@@ -42,6 +42,9 @@ dev = [
 where = ["."]
 include = ["elisecms*"]
 
+[tool.setuptools.package-data]
+elisecms = ["default_theme/*.html", "default_theme/**/*.html"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"
