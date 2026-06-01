@@ -113,3 +113,28 @@ def test_non_integer_schema_version_is_rejected(tmp_path):
 
     with pytest.raises(SchemaValidationError):
         load_shared(tmp_path / "pages")
+
+
+def _write_shared(tmp_path, version: int):
+    shared = tmp_path / "pages" / "_shared"
+    shared.mkdir(parents=True)
+    (shared / "schema.toml").write_text(f"schema_version = {version}\n", encoding="utf-8")
+    (shared / "fr.toml").write_text('[site]\nname = "Nom"\n', encoding="utf-8")
+    (shared / "en.toml").write_text('[site]\nname = "Name"\n', encoding="utf-8")
+    return tmp_path / "pages"
+
+
+def test_too_new_content_points_upgrade_direction(tmp_path):
+    """Content authored for a newer contract tells the operator to upgrade the pin."""
+    pages = _write_shared(tmp_path, MAX_SCHEMA_VERSION + 1)
+    with pytest.raises(SchemaValidationError, match="requires elisecms >="):
+        load_shared(pages)
+
+
+def test_too_old_content_points_downgrade_direction(tmp_path):
+    """Content targeting an older contract tells the operator to pin an older engine."""
+    if MIN_SCHEMA_VERSION <= 0:
+        pytest.skip("no schema_version below the supported minimum to test")
+    pages = _write_shared(tmp_path, MIN_SCHEMA_VERSION - 1)
+    with pytest.raises(SchemaValidationError, match="requires elisecms <="):
+        load_shared(pages)

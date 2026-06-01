@@ -81,6 +81,28 @@ def _supported_versions_phrase() -> str:
     return f"schema_version must be between {MIN_SCHEMA_VERSION} and {MAX_SCHEMA_VERSION}"
 
 
+def _engine_compatibility_hint(version: object) -> str:
+    """Directional upgrade guidance for an out-of-range schema_version.
+
+    The engine's major version tracks the theme-contract (schema_version) it
+    freezes, so an incompatible content set points the operator at the engine
+    pin to change rather than failing obscurely.
+    """
+    if isinstance(version, int) and version > MAX_SCHEMA_VERSION:
+        return (
+            f"this content targets a newer theme contract (schema_version {version}); "
+            f"it requires elisecms >= the release that supports schema_version {version}. "
+            f"Bump the elisecms tag pinned in requirements.txt."
+        )
+    if isinstance(version, int) and version < MIN_SCHEMA_VERSION:
+        return (
+            f"this content targets an older theme contract (schema_version {version}); "
+            f"it requires elisecms <= the last release that supports schema_version "
+            f"{version}. Pin an older elisecms tag in requirements.txt."
+        )
+    return "declare schema_version as an integer within the supported range."
+
+
 def _load_shared_schema(shared_dir: Path) -> None:
     schema_path = shared_dir / "schema.toml"
     schema = load_toml(schema_path)
@@ -90,8 +112,8 @@ def _load_shared_schema(shared_dir: Path) -> None:
     ):
         raise SchemaValidationError(
             f"{schema_path}: {_supported_versions_phrase()}; got {version!r}. "
-            f"This engine guarantees the theme contract for that range "
-            f"(see README, 'Creating a theme'). Upgrade or pin the engine."
+            f"{_engine_compatibility_hint(version)} "
+            f"See README, 'Upgrading the engine'."
         )
 
 
