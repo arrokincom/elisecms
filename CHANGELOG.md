@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 engine release in `requirements.txt`:
 
 ```
-elisecms @ git+https://github.com/arrokincom/irinanicucom@v1.0.0
+elisecms @ git+https://github.com/arrokincom/elisecms@v1.0.0
 ```
 
 Releases are tagged `vX.Y.Z`:
@@ -49,5 +49,5 @@ establishes the git-pinned upgrade mechanism.
 - Engine packaged as the installable `elisecms` distribution.
 - Upgrade and rollback runbook (`docs/runbooks/engine-upgrade.md`).
 
-[Unreleased]: https://github.com/arrokincom/irinanicucom/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/arrokincom/irinanicucom/releases/tag/v1.0.0
+[Unreleased]: https://github.com/arrokincom/elisecms/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/arrokincom/elisecms/releases/tag/v1.0.0

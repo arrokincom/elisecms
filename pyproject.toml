@@ -26,9 +26,9 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/yoanbass/irinanicucom"
-Repository = "https://github.com/yoanbass/irinanicucom"
-Issues = "https://github.com/yoanbass/irinanicucom/issues"
+Homepage = "https://github.com/arrokincom/elisecms"
+Repository = "https://github.com/arrokincom/elisecms"
+Issues = "https://github.com/arrokincom/elisecms/issues"
 
 [project.optional-dependencies]
 dev = [

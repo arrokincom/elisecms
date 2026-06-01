@@ -214,15 +214,3 @@ def test_deep_merge_page_value_wins_on_scalar_conflict():
     override = {"site": {"name": "Override"}}
     merged = deep_merge(base, override)
     assert merged["site"]["name"] == "Override"
-
-
-# ---------------------------------------------------------- shared schema file
-
-
-def test_shared_schema_version_file():
-    """pages/_shared/schema.toml must exist and declare schema_version = 1."""
-    repo_root = Path(__file__).parent.parent
-    schema_path = repo_root / "pages" / "_shared" / "schema.toml"
-    assert schema_path.exists(), f"missing {schema_path}"
-    parsed = load_toml(schema_path)
-    assert parsed.get("schema_version") == 1

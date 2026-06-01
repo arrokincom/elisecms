@@ -8,7 +8,7 @@ and Railway — there is no admin UI.
 
 - Distribution: **git-pinned dependency**. The repo-site pins an exact engine
   release in `requirements.txt`:
-  `elisecms @ git+https://github.com/arrokincom/irinanicucom@vX.Y.Z`
+  `elisecms @ git+https://github.com/arrokincom/elisecms@vX.Y.Z`
 - User-facing upgrade = change the tag → commit → push → Railway rebuilds.
 - The engine and content share a versioned **theme contract**, identified by
   `schema_version` in `pages/_shared/schema.toml`. The engine refuses to boot
@@ -38,8 +38,8 @@ and Railway — there is no admin UI.
 ## Upgrade procedure
 
 1. Update the pinned tag in `requirements.txt`:
-   - From: `elisecms @ git+https://github.com/arrokincom/irinanicucom@v1.0.0`
-   - To:   `elisecms @ git+https://github.com/arrokincom/irinanicucom@v1.1.0`
+   - From: `elisecms @ git+https://github.com/arrokincom/elisecms@v1.0.0`
+   - To:   `elisecms @ git+https://github.com/arrokincom/elisecms@v1.1.0`
 2. For a MAJOR upgrade, include the template + `schema.toml` updates in the same
    commit.
 3. Commit and push to `main`.
